@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Product Inventory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f1f5f9; color: #1e293b; min-height: 100vh; }
+
+  header { background: #fff; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 100; }
+  .header-top { max-width: 680px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; color: #1e293b; }
+  .logo svg { color: #3b82f6; }
+  .btn-add { background: #3b82f6; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .btn-add:hover { background: #2563eb; }
+
+  .search-wrap { max-width: 680px; margin: 0 auto; padding: 0 16px 10px; }
+  .search-wrap input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E") 12px center no-repeat; outline: none; }
+  .search-wrap input:focus { border-color: #3b82f6; background-color: #fff; }
+
+  .tabs { max-width: 680px; margin: 0 auto; padding: 0 16px 12px; display: flex; gap: 4px; }
+  .tab { border: none; background: none; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; color: #64748b; transition: background .15s, color .15s; }
+  .tab:hover { background: #f1f5f9; color: #1e293b; }
+  .tab.active { background: #3b82f6; color: #fff; }
+
+  main { max-width: 680px; margin: 0 auto; padding: 12px 16px 80px; }
+
+  .product-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .product-info { flex: 1; min-width: 0; }
+  .product-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .product-name { font-weight: 600; font-size: 14px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; border: 1px solid; text-transform: capitalize; white-space: nowrap; }
+  .badge-raw { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+  .badge-cooler { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+  .badge-paper { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+  .product-stats { display: flex; gap: 16px; font-size: 13px; color: #64748b; }
+  .product-stats span b { color: #1e293b; font-weight: 600; }
+  .btn-del { border: none; background: none; cursor: pointer; color: #94a3b8; padding: 8px; border-radius: 8px; display: flex; transition: background .15s, color .15s; }
+  .btn-del:hover { background: #fee2e2; color: #dc2626; }
+
+  .empty { text-align: center; padding: 80px 0; color: #94a3b8; }
+  .empty svg { margin-bottom: 12px; opacity: .3; }
+  .empty p { font-size: 14px; font-weight: 500; }
+  .empty small { font-size: 12px; }
+
+  /* Modal */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+  .overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 400px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; color: #475569; }
+  .field input, .field select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
+  .field input:focus, .field select:focus { border-color: #3b82f6; }
+  .fields-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .btn-cancel { flex: 1; padding: 10px; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: #64748b; }
+  .btn-cancel:hover { background: #f8fafc; }
+  .btn-submit { flex: 1; padding: 10px; background: #3b82f6; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-submit:hover { background: #2563eb; }
+
+  .count-bar { max-width: 680px; margin: 0 auto; padding: 0 16px 8px; font-size: 12px; color: #94a3b8; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      Products
+    </div>
+    <button class="btn-add" onclick="openModal()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Add
+    </button>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="searchInput" placeholder="Search by name, number, or field (e.g. 111 inner)" oninput="renderDebounced()" />
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('all',this)">All</button>
+    <button class="tab" onclick="setTab('raw',this)">Raw</button>
+    <button class="tab" onclick="setTab('cooler',this)">Cooler</button>
+    <button class="tab" onclick="setTab('paper',this)">Paper</button>
+  </div>
+</header>
+
+<div class="count-bar" id="countBar"></div>
+<main id="productList"></main>
+
+<!-- Add Modal -->
+<div class="overlay" id="overlay" onclick="closeOnBack(event)">
+  <div class="modal">
+    <h2>Add Product</h2>
+    <div class="field">
+      <label>Product Name</label>
+      <input type="text" id="fName" placeholder="e.g. Chicken Burger" />
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="fCat">
+        <option value="raw">Raw</option>
+        <option value="cooler">Cooler</option>
+        <option value="paper">Paper</option>
+      </select>
+    </div>
+    <div class="fields-row">
+      <div class="field" style="margin:0">
+        <label>Pcs</label>
+        <input type="number" id="fPcs" min="0" placeholder="0" />
+      </div>
+      <div class="field" style="margin:0">
+        <label>Inner</label>
+        <input type="number" id="fInner" min="0" placeholder="0" />
+      </div>
+      <div class="field" style="margin:0">
+        <label>Case</label>
+        <input type="number" id="fCase" min="0" placeholder="0" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" onclick="addProduct()">Add Product</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_PRODUCTS = [
+  // RAW
+  { name: 'Chicken Burger', category: 'raw', pcs: 40, inner: 8, case: 1 },
+  { name: 'Grilled Chicken', category: 'raw', pcs: 40, inner: 8, case: 1 },
+  { name: 'Sausages', category: 'raw', pcs: 40, inner: 8, case: 1 },
+  { name: 'Chicken Strips', category: 'raw', pcs: 39, inner: 8, case: 1 },
+  { name: 'Chicken Nuggets', category: 'raw', pcs: 50, inner: 18, case: 1 },
+  { name: 'Jalapeno', category: 'raw', pcs: 48, inner: 6, case: 1 },
+  { name: 'Crispy High Crunch', category: 'raw', pcs: 8, inner: 12, case: 1 },
+  { name: 'Grand Chicken', category: 'raw', pcs: 20, inner: 6, case: 1 },
+  { name: 'Grand Chicken Spicy', category: 'raw', pcs: 20, inner: 6, case: 1 },
+  { name: 'Mc Chicken', category: 'raw', pcs: 27, inner: 8, case: 1 },
+  { name: 'Mc Chicken Spicy', category: 'raw', pcs: 27, inner: 8, case: 1 },
+  { name: '10:1 Beef', category: 'raw', pcs: 300, inner: 0, case: 1 },
+  { name: '4:1 Beef', category: 'raw', pcs: 120, inner: 0, case: 1 },
+  { name: '3:1 Beef', category: 'raw', pcs: 90, inner: 0, case: 1 },
+  { name: 'Regular Bun', category: 'raw', pcs: 30, inner: 2, case: 1 },
+  { name: 'Quarter Bun', category: 'raw', pcs: 30, inner: 2, case: 1 },
+  { name: 'Bigmac Bun', category: 'raw', pcs: 30, inner: 0, case: 1 },
+  { name: 'Big Tasty Bun', category: 'raw', pcs: 20, inner: 2, case: 1 },
+  { name: 'Water Split Bun', category: 'raw', pcs: 20, inner: 2, case: 1 },
+  { name: 'Hash Brown', category: 'raw', pcs: 25, inner: 6, case: 1 },
+  { name: 'English Muffin', category: 'raw', pcs: 12, inner: 8, case: 1 },
+  { name: 'Fajita Chicken Strips', category: 'raw', pcs: 0, inner: 20, case: 1 },
+  // COOLER
+  { name: 'Orange + Apple Juice', category: 'cooler', pcs: 0, inner: 1, case: 3 },
+  { name: 'Ketchup Pack', category: 'cooler', pcs: 1892, inner: 0, case: 1 },
+  { name: 'Ketchup Pouch', category: 'cooler', pcs: 1, inner: 15, case: 1 },
+  { name: 'Mustard', category: 'cooler', pcs: 1, inner: 24, case: 1 },
+  { name: 'Cheddar + Mental', category: 'cooler', pcs: 160, inner: 8, case: 1 },
+  { name: 'Periperi Sauce Pouch', category: 'cooler', pcs: 0, inner: 24, case: 1 },
+  { name: 'All Pouch Sauce', category: 'cooler', pcs: 0, inner: 30, case: 1 },
+  { name: 'All Sauce Cups', category: 'cooler', pcs: 288, inner: 0, case: 1 },
+  { name: 'Regular Ice Cream Cone', category: 'cooler', pcs: 952, inner: 0, case: 1 },
+  { name: 'Oreo Pieces', category: 'cooler', pcs: 1, inner: 24, case: 1 },
+  // PAPER
+  { name: 'Regular 16oz Cold Cup', category: 'paper', pcs: 60, inner: 20, case: 1 },
+  { name: 'Medium 22oz Cold Cup', category: 'paper', pcs: 65, inner: 20, case: 1 },
+  { name: 'Large 32oz Cold Cup', category: 'paper', pcs: 40, inner: 20, case: 1 },
+  { name: 'Small 12oz Cold Cup', category: 'paper', pcs: 90, inner: 24, case: 1 },
+  { name: 'Oreo Cup', category: 'paper', pcs: 35, inner: 20, case: 1 },
+  { name: 'Sundae Cup', category: 'paper', pcs: 50, inner: 0, case: 1 },
+  { name: '10oz Clear Cup', category: 'paper', pcs: 50, inner: 20, case: 1 },
+  { name: '14oz Clear Cup', category: 'paper', pcs: 50, inner: 20, case: 1 },
+  { name: 'Small Fries', category: 'paper', pcs: 500, inner: 16, case: 1 },
+  { name: 'Medium Fries', category: 'paper', pcs: 2000, inner: 0, case: 1 },
+  { name: 'Large Fries', category: 'paper', pcs: 1200, inner: 0, case: 1 },
+  { name: 'Regular Fries', category: 'paper', pcs: 1200, inner: 0, case: 1 },
+  { name: 'E Bag', category: 'paper', pcs: 250, inner: 0, case: 1 },
+  { name: 'B Bag', category: 'paper', pcs: 1000, inner: 0, case: 1 },
+  { name: 'C Bag', category: 'paper', pcs: 1000, inner: 0, case: 1 },
+  { name: 'A Bag', category: 'paper', pcs: 2000, inner: 0, case: 1 },
+  { name: 'Happy Meal Carton', category: 'paper', pcs: 350, inner: 0, case: 1 },
+  { name: 'Napkin', category: 'paper', pcs: 250, inner: 0, case: 1 },
+  { name: 'Straw', category: 'paper', pcs: 250, inner: 0, case: 1 },
+  { name: '4 Cup Carrier', category: 'paper', pcs: 300, inner: 0, case: 1 },
+  { name: '2 Cup Carrier', category: 'paper', pcs: 600, inner: 0, case: 1 },
+  { name: 'Spoon', category: 'paper', pcs: 0, inner: 0, case: 1 },
+];
+
+const STORAGE_KEY = 'product_inventory_v1';
+let activeTab = 'all';
+let searchTerm = '';
+let debounceTimer = null;
+
+function loadProducts() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  // First run: load defaults
+  const data = DEFAULT_PRODUCTS.map((p, i) => ({ ...p, id: i + 1, createdAt: Date.now() }));
+  saveProducts(data);
+  return data;
+}
+
+function saveProducts(products) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+}
+
+function getProducts() { return loadProducts(); }
+
+function nextId() {
+  const products = getProducts();
+  return products.length ? Math.max(...products.map(p => p.id)) + 1 : 1;
+}
+
+function setTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function renderDebounced() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+    render();
+  }, 300);
+}
+
+function matchesSearch(p, term) {
+  if (!term) return true;
+  const parts = term.split(/\s+/);
+  // Full string match
+  if (
+    p.name.toLowerCase().includes(term) ||
+    String(p.pcs).includes(term) ||
+    String(p.inner).includes(term) ||
+    String(p.case).includes(term) ||
+    p.category.includes(term)
+  ) return true;
+  // "number field" pattern e.g. "111 inner"
+  if (parts.length >= 2) {
+    const num = parts.find(x => /^\d+$/.test(x));
+    const field = parts.find(x => /^[a-z]+$/.test(x));
+    if (num && field) {
+      const n = parseInt(num, 10);
+      const map = { pcs: p.pcs, inner: p.inner, case: p.case };
+      if (map[field] === n) return true;
+    }
+  }
+  return false;
+}
+
+function render() {
+  const products = getProducts();
+  const filtered = products.filter(p => {
+    const catOk = activeTab === 'all' || p.category === activeTab;
+    return catOk && matchesSearch(p, searchTerm);
+  });
+
+  document.getElementById('countBar').textContent =
+    filtered.length + ' product' + (filtered.length !== 1 ? 's' : '');
+
+  const list = document.getElementById('productList');
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty">
+      <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      <p>${searchTerm ? 'No products match your search' : 'No products yet'}</p>
+      ${!searchTerm ? '<small>Tap Add to create your first product</small>' : ''}
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(p => `
+    <div class="product-card">
+      <div class="product-info">
+        <div class="product-name-row">
+          <span class="product-name">${escHtml(p.name)}</span>
+          <span class="badge badge-${p.category}">${p.category}</span>
+        </div>
+        <div class="product-stats">
+          <span><b>${p.pcs}</b> pcs</span>
+          <span><b>${p.inner}</b> inner</span>
+          <span><b>${p.case}</b> case</span>
+        </div>
+      </div>
+      <button class="btn-del" onclick="deleteProduct(${p.id})" title="Delete">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      </button>
+    </div>
+  `).join('');
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function deleteProduct(id) {
+  if (!confirm('Delete this product?')) return;
+  const products = getProducts().filter(p => p.id !== id);
+  saveProducts(products);
+  render();
+}
+
+function openModal() {
+  document.getElementById('fName').value = '';
+  document.getElementById('fCat').value = 'raw';
+  document.getElementById('fPcs').value = '';
+  document.getElementById('fInner').value = '';
+  document.getElementById('fCase').value = '';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('fName').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function closeOnBack(e) {
+  if (e.target === document.getElementById('overlay')) closeModal();
+}
+
+function addProduct() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { alert('Product name is required.'); return; }
+  const product = {
+    id: nextId(),
+    name,
+    category: document.getElementById('fCat').value,
+    pcs: parseInt(document.getElementById('fPcs').value) || 0,
+    inner: parseInt(document.getElementById('fInner').value) || 0,
+    case: parseInt(document.getElementById('fCase').value) || 0,
+    createdAt: Date.now(),
+  };
+  const products = getProducts();
+  products.push(product);
+  saveProducts(products);
+  closeModal();
+  render();
+}
+
+// Init
+render();
+</script>
+</body>
+</html>
